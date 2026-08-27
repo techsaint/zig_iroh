@@ -1,0 +1,93 @@
+[
+  {
+    "id": "empty-tombstone",
+    "namespace_secret_hex": "1111111111111111111111111111111111111111111111111111111111111111",
+    "author_secret_hex": "2222222222222222222222222222222222222222222222222222222222222222",
+    "key_hex": "",
+    "content_hex": "",
+    "content_len": 0,
+    "content_hash_hex": "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262",
+    "timestamp": 0,
+    "canonical_entry_hex": "d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c9778737a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f00000000000000000af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f32620000000000000000",
+    "author_signature_hex": "83a170deb39ea085bb31bd3bbebde8bbd51897e587bdf636c274e17fd381a54f68d30e3b2d7bc58f5094d781885e64905c924e18c0453a08f4d57328e3594f01",
+    "namespace_signature_hex": "ce36745761c18372b85f35722d7ec9b0e4fdb88cfb63ba5ab7261265b0fdb7e92f3a73645727a65ca1f1aedb3f00afb65bb63f55185d0a56f764f7bd6da9ff02"
+  },
+  {
+    "id": "ascii-hello",
+    "namespace_secret_hex": "1111111111111111111111111111111111111111111111111111111111111111",
+    "author_secret_hex": "2222222222222222222222222222222222222222222222222222222222222222",
+    "key_hex": "68656c6c6f",
+    "content_hex": "776f726c64",
+    "content_len": 5,
+    "content_hash_hex": "d7894ae9716d38d2dfad0ec55424ca321ee12453d51f1b3adeb77d0475ed988c",
+    "timestamp": 1700000000000000,
+    "canonical_entry_hex": "d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c9778737a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f068656c6c6f0000000000000005d7894ae9716d38d2dfad0ec55424ca321ee12453d51f1b3adeb77d0475ed988c00060a24181e4000",
+    "author_signature_hex": "f3805f62b007c8a914948217d4a07c06e1f36fb4d6da8b42ab1387f8ecd8cbdb5c16251e5327404c99715fc461db17230a0cb01bf261aa4a89512c8bdf119605",
+    "namespace_signature_hex": "0750b1fe98e433d950e41edc2b8f0401a8974a67d19b41632ec70429ac8ce49596fc1be1b6ae2d5a4a2e45f755bcd5ba543a89784b260922acbb1ddb1f60eb00"
+  },
+  {
+    "id": "binary-key",
+    "namespace_secret_hex": "1111111111111111111111111111111111111111111111111111111111111111",
+    "author_secret_hex": "2222222222222222222222222222222222222222222222222222222222222222",
+    "key_hex": "00ff8001",
+    "content_hex": "010203",
+    "content_len": 3,
+    "content_hash_hex": "b177ec1bf26dfb3b7010d473e6d44713b29b765b99c6e60ecbfae742de496543",
+    "timestamp": 1,
+    "canonical_entry_hex": "d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c9778737a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f000ff80010000000000000003b177ec1bf26dfb3b7010d473e6d44713b29b765b99c6e60ecbfae742de4965430000000000000001",
+    "author_signature_hex": "61d4ab64fa91bd182a9a7b487145c1f0523c6a52a043284d7f234f901cc047830fffd3dab12be127f11f272d1b0464f55714075e6cd9c47b67a661e22f424e05",
+    "namespace_signature_hex": "871c765d6cff6ae0cdbcca8606449872c5b6516f529dfab49759d2d71776be4ed271d0e07f5ab51d25bbb00cff30d888b64db2743a5ebfa9ad34bd8c20daaa0d"
+  },
+  {
+    "id": "long-key",
+    "namespace_secret_hex": "3333333333333333333333333333333333333333333333333333333333333333",
+    "author_secret_hex": "4444444444444444444444444444444444444444444444444444444444444444",
+    "key_hex": "abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab",
+    "content_hex": "30313233343536373839616263646566",
+    "content_len": 16,
+    "content_hash_hex": "b8f6b168214bf501f5a4b84bff9e105cc5c1f3851b798dcb55ffe887391e84b0",
+    "timestamp": 42,
+    "canonical_entry_hex": "17cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ced759793bbc13a2819a827c76adb6fba8a49aee007f49f2d0992d99b825ad2c48abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab0000000000000010b8f6b168214bf501f5a4b84bff9e105cc5c1f3851b798dcb55ffe887391e84b0000000000000002a",
+    "author_signature_hex": "dcc282674a8e8085c69908de109a7ea21df1a72a75b13c552cf8a811086878a6bea68ec55b8a25d71c11d36726c9cb1a2a386b98566ca8a100ee2974e78fb80c",
+    "namespace_signature_hex": "13194040b03991d19b0c0ec6e450f1f4a4f9cdd0535df107e6e392b004b33bbcea87afdb03cc0d74d28437766cb440325f1f8f570eedbfc3c7cb48214bba9e06"
+  },
+  {
+    "id": "empty-key-with-content",
+    "namespace_secret_hex": "1111111111111111111111111111111111111111111111111111111111111111",
+    "author_secret_hex": "2222222222222222222222222222222222222222222222222222222222222222",
+    "key_hex": "",
+    "content_hex": "78",
+    "content_len": 1,
+    "content_hash_hex": "3ae7d805f6789a6402acb70ad4096a85a56bf6804eaf25c0493ac697548d30b5",
+    "timestamp": 99,
+    "canonical_entry_hex": "d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c9778737a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f000000000000000013ae7d805f6789a6402acb70ad4096a85a56bf6804eaf25c0493ac697548d30b50000000000000063",
+    "author_signature_hex": "7db03305826e9b82587f3942f5788b50b17690ffbdccadd1de5e0869fff3975cfc47dca033cad820f727e97436cc6ee05ac82a882d102cdb03f6e7e2b0f36c09",
+    "namespace_signature_hex": "fe45918038659fa4d3a6e6e97640d24adbf57c49d5d4bb3efd48fddd3e355d20032ccf2f7869296fd2e6220867a9dc9aa5d755b97c0e36d3e67faa5528d40005"
+  },
+  {
+    "id": "max-timestamp",
+    "namespace_secret_hex": "5555555555555555555555555555555555555555555555555555555555555555",
+    "author_secret_hex": "6666666666666666666666666666666666666666666666666666666666666666",
+    "key_hex": "6b",
+    "content_hex": "76",
+    "content_len": 1,
+    "content_hash_hex": "fbf7129093429293d558b3993ca13988daba893f4a191bc2b1c1e5b52a0d0172",
+    "timestamp": 18446744073709551615,
+    "canonical_entry_hex": "c6822637c7d310ec57627be00ba259d253749f4aaf644470cffbe53a35f7324234b4d9043156cb6dcf0beb0a2949b7559c940d2bcb6dbe8c53a9b30278e3a7466b0000000000000001fbf7129093429293d558b3993ca13988daba893f4a191bc2b1c1e5b52a0d0172ffffffffffffffff",
+    "author_signature_hex": "eb8fac09a7083e2784f2984098adfd4ca7e8a983c32854540797e2854b127e8a9e1d4737093749a7e6b16937aad0c397cebb59ba05b575c927d656858594850c",
+    "namespace_signature_hex": "a7449ac59a7ab8bcfad12542155d3a5557eefce63e02e048a0f7325cee82ca05dcac433ac6d96e06f776fa1f498c666b4b694757ce0ec87e1037c84127d43503"
+  },
+  {
+    "id": "independent-author",
+    "namespace_secret_hex": "1111111111111111111111111111111111111111111111111111111111111111",
+    "author_secret_hex": "7777777777777777777777777777777777777777777777777777777777777777",
+    "key_hex": "7368617265642d6e73",
+    "content_hex": "62792d6f746865722d617574686f72",
+    "content_len": 15,
+    "content_hash_hex": "3b4ebb81a986dd2779ef82f61d769f53877796675e05c28ee9fc5544d19a822a",
+    "timestamp": 123456789,
+    "canonical_entry_hex": "d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c9778737c853ad0f0cd2b619aea92ceec4fd56a24d6499d584ce79257e45cfd8139b60a77368617265642d6e73000000000000000f3b4ebb81a986dd2779ef82f61d769f53877796675e05c28ee9fc5544d19a822a00000000075bcd15",
+    "author_signature_hex": "d512d46cffdc894e08c22802aa50fe5b31469bbcd8877d0dc47862cfa57f0d2f96cc477200c5734ad14040a4ea73640b4255418bc553782f60fcf4736198290a",
+    "namespace_signature_hex": "137531b02dabcfb81346693913a11e1d0902dd8e54283c01f11a9e9d4c96936d2cf0bddbc0f52b8113d7cc2666ae688b32cc44cc500e5566c54fb1265e1d0605"
+  }
+]
