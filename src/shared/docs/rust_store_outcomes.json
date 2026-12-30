@@ -1,0 +1,682 @@
+{
+  "cases": [
+    {
+      "id": "older-timestamp-rejected",
+      "steps": [
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "68656c6c6f",
+          "content_hex": "776f726c64",
+          "timestamp": 2,
+          "outcome": "inserted:0"
+        },
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "68656c6c6f",
+          "content_hex": "6f6c646572",
+          "timestamp": 1,
+          "outcome": "not_inserted"
+        }
+      ],
+      "survivors": [
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "68656c6c6f",
+          "timestamp": 2,
+          "content_hash_hex": "d7894ae9716d38d2dfad0ec55424ca321ee12453d51f1b3adeb77d0475ed988c"
+        }
+      ],
+      "query_prefix_hex": null,
+      "query_keys_hex": []
+    },
+    {
+      "id": "newer-timestamp-replaces",
+      "steps": [
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "68656c6c6f",
+          "content_hex": "776f726c64",
+          "timestamp": 1,
+          "outcome": "inserted:0"
+        },
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "68656c6c6f",
+          "content_hex": "574f524c44",
+          "timestamp": 2,
+          "outcome": "inserted:1"
+        }
+      ],
+      "survivors": [
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "68656c6c6f",
+          "timestamp": 2,
+          "content_hash_hex": "a2b09ebc306d2671a85098b2694e11af265faa90e4f1ef6d47d058845f8aff88"
+        }
+      ],
+      "query_prefix_hex": null,
+      "query_keys_hex": []
+    },
+    {
+      "id": "hash-tiebreak-a-then-b",
+      "steps": [
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "6b",
+          "content_hex": "61",
+          "timestamp": 5,
+          "outcome": "inserted:0"
+        },
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "6b",
+          "content_hex": "62",
+          "timestamp": 5,
+          "outcome": "not_inserted"
+        }
+      ],
+      "survivors": [
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "6b",
+          "timestamp": 5,
+          "content_hash_hex": "17762fddd969a453925d65717ac3eea21320b66b54342fde15128d6caf21215f"
+        }
+      ],
+      "query_prefix_hex": null,
+      "query_keys_hex": []
+    },
+    {
+      "id": "hash-tiebreak-b-then-a",
+      "steps": [
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "6b",
+          "content_hex": "62",
+          "timestamp": 5,
+          "outcome": "inserted:0"
+        },
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "6b",
+          "content_hex": "61",
+          "timestamp": 5,
+          "outcome": "inserted:1"
+        }
+      ],
+      "survivors": [
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "6b",
+          "timestamp": 5,
+          "content_hash_hex": "17762fddd969a453925d65717ac3eea21320b66b54342fde15128d6caf21215f"
+        }
+      ],
+      "query_prefix_hex": null,
+      "query_keys_hex": []
+    },
+    {
+      "id": "equal-record-not-inserted",
+      "steps": [
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "6b",
+          "content_hex": "73616d65",
+          "timestamp": 9,
+          "outcome": "inserted:0"
+        },
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "6b",
+          "content_hex": "73616d65",
+          "timestamp": 9,
+          "outcome": "not_inserted"
+        }
+      ],
+      "survivors": [
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "6b",
+          "timestamp": 9,
+          "content_hash_hex": "83fe82573ab536cf20caf1c78e9801a7debeb96a7f369637f438bb12c0e8021f"
+        }
+      ],
+      "query_prefix_hex": null,
+      "query_keys_hex": []
+    },
+    {
+      "id": "independent-authors",
+      "steps": [
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "6b",
+          "content_hex": "6f6e65",
+          "timestamp": 1,
+          "outcome": "inserted:0"
+        },
+        {
+          "ns_seed": 17,
+          "author_seed": 119,
+          "key_hex": "6b",
+          "content_hex": "74776f",
+          "timestamp": 1,
+          "outcome": "inserted:0"
+        }
+      ],
+      "survivors": [
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "6b",
+          "timestamp": 1,
+          "content_hash_hex": "d33fb48ab5adff269ae172b29a6913ff04f6f266207a7a8e976f2ecd571d4492"
+        },
+        {
+          "ns_seed": 17,
+          "author_seed": 119,
+          "key_hex": "6b",
+          "timestamp": 1,
+          "content_hash_hex": "dc770fff53f50835f8cc957e01c0d5731d3c2ed544c375493a28c09be5e09763"
+        }
+      ],
+      "query_prefix_hex": null,
+      "query_keys_hex": []
+    },
+    {
+      "id": "willow-child-then-newer-parent",
+      "steps": [
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "6162",
+          "content_hex": "6368696c64",
+          "timestamp": 1,
+          "outcome": "inserted:0"
+        },
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "61",
+          "content_hex": "706172656e74",
+          "timestamp": 2,
+          "outcome": "inserted:1"
+        }
+      ],
+      "survivors": [
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "61",
+          "timestamp": 2,
+          "content_hash_hex": "ebdea6058df2230dc25b7a7c7b487b470c508c2e0a5119c96893c443de3a9e79"
+        }
+      ],
+      "query_prefix_hex": null,
+      "query_keys_hex": []
+    },
+    {
+      "id": "willow-newer-parent-blocks-child",
+      "steps": [
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "61",
+          "content_hex": "50",
+          "timestamp": 5,
+          "outcome": "inserted:0"
+        },
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "6162",
+          "content_hex": "63",
+          "timestamp": 1,
+          "outcome": "not_inserted"
+        }
+      ],
+      "survivors": [
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "61",
+          "timestamp": 5,
+          "content_hash_hex": "9d64c020a0ac4ffda44f40702b3d867eac4949c66603e300946580fdaf8af735"
+        }
+      ],
+      "query_prefix_hex": null,
+      "query_keys_hex": []
+    },
+    {
+      "id": "willow-older-parent-newer-child-coexist",
+      "steps": [
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "78",
+          "content_hex": "70",
+          "timestamp": 1,
+          "outcome": "inserted:0"
+        },
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "7879",
+          "content_hex": "63",
+          "timestamp": 2,
+          "outcome": "inserted:0"
+        }
+      ],
+      "survivors": [
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "78",
+          "timestamp": 1,
+          "content_hash_hex": "73f291693e31fe77be7bfb78ebc9042b2e2c437c87eca0c122e0e8a0bbfbe625"
+        },
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "7879",
+          "timestamp": 2,
+          "content_hash_hex": "ea7aa1fc9efdbe106dbb70369a75e9671fa29d52bd55536711bf197477b8f021"
+        }
+      ],
+      "query_prefix_hex": null,
+      "query_keys_hex": []
+    },
+    {
+      "id": "query-prefix-a",
+      "steps": [
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "6161",
+          "content_hex": "31",
+          "timestamp": 1,
+          "outcome": "inserted:0"
+        },
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "6162",
+          "content_hex": "32",
+          "timestamp": 1,
+          "outcome": "inserted:0"
+        },
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "6261",
+          "content_hex": "33",
+          "timestamp": 1,
+          "outcome": "inserted:0"
+        },
+        {
+          "ns_seed": 17,
+          "author_seed": 119,
+          "key_hex": "6161",
+          "content_hex": "34",
+          "timestamp": 1,
+          "outcome": "inserted:0"
+        }
+      ],
+      "survivors": [
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "6161",
+          "timestamp": 1,
+          "content_hash_hex": "d63bd9a826af91c1fea371965a64e11ee20f13e46b5f52c59901136605b3a487"
+        },
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "6162",
+          "timestamp": 1,
+          "content_hash_hex": "813e9b729141e7f385afa0a2d0df3e6c3789e427ffe4aeef566a565bc8f2fe3d"
+        },
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "6261",
+          "timestamp": 1,
+          "content_hash_hex": "58d6fd3dc609068615d66b6a2616cce521e6bd49bbcd7854e3f2573b142c6637"
+        },
+        {
+          "ns_seed": 17,
+          "author_seed": 119,
+          "key_hex": "6161",
+          "timestamp": 1,
+          "content_hash_hex": "e67a9c4536256f1ec7495a146b5442fa7c0ed99e258a08260a4a244fa31c7c61"
+        }
+      ],
+      "query_prefix_hex": "61",
+      "query_keys_hex": [
+        "6161",
+        "6162",
+        "6161"
+      ]
+    },
+    {
+      "id": "A-tomb-then-older-live",
+      "steps": [
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "6b",
+          "content_hex": "",
+          "timestamp": 5,
+          "outcome": "inserted:0"
+        },
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "6b",
+          "content_hex": "78",
+          "timestamp": 1,
+          "outcome": "inserted:0"
+        }
+      ],
+      "survivors": [
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "6b",
+          "timestamp": 1,
+          "content_hash_hex": "3ae7d805f6789a6402acb70ad4096a85a56bf6804eaf25c0493ac697548d30b5"
+        }
+      ],
+      "query_prefix_hex": null,
+      "query_keys_hex": []
+    },
+    {
+      "id": "B-live-tomb-then-mid-live",
+      "steps": [
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "6b",
+          "content_hex": "61",
+          "timestamp": 1,
+          "outcome": "inserted:0"
+        },
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "6b",
+          "content_hex": "",
+          "timestamp": 5,
+          "outcome": "inserted:1"
+        },
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "6b",
+          "content_hex": "62",
+          "timestamp": 3,
+          "outcome": "inserted:0"
+        }
+      ],
+      "survivors": [
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "6b",
+          "timestamp": 3,
+          "content_hash_hex": "10e5cf3d3c8a4f9f3468c8cc58eea84892a22fdadbc1acb22410190044c1d553"
+        }
+      ],
+      "query_prefix_hex": null,
+      "query_keys_hex": []
+    },
+    {
+      "id": "E1-tomb-then-same-ts-live",
+      "steps": [
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "6b",
+          "content_hex": "",
+          "timestamp": 5,
+          "outcome": "inserted:0"
+        },
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "6b",
+          "content_hex": "78",
+          "timestamp": 5,
+          "outcome": "inserted:0"
+        }
+      ],
+      "survivors": [
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "6b",
+          "timestamp": 5,
+          "content_hash_hex": "3ae7d805f6789a6402acb70ad4096a85a56bf6804eaf25c0493ac697548d30b5"
+        }
+      ],
+      "query_prefix_hex": null,
+      "query_keys_hex": []
+    },
+    {
+      "id": "I-empty-key-newer-then-older-live",
+      "steps": [
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "",
+          "content_hex": "66697665",
+          "timestamp": 5,
+          "outcome": "inserted:0"
+        },
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "",
+          "content_hex": "6f6e65",
+          "timestamp": 1,
+          "outcome": "inserted:0"
+        }
+      ],
+      "survivors": [
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "",
+          "timestamp": 1,
+          "content_hash_hex": "d33fb48ab5adff269ae172b29a6913ff04f6f266207a7a8e976f2ecd571d4492"
+        }
+      ],
+      "query_prefix_hex": null,
+      "query_keys_hex": []
+    },
+    {
+      "id": "empty-key-older-then-newer-live",
+      "steps": [
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "",
+          "content_hex": "6f6e65",
+          "timestamp": 1,
+          "outcome": "inserted:0"
+        },
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "",
+          "content_hex": "66697665",
+          "timestamp": 5,
+          "outcome": "inserted:1"
+        }
+      ],
+      "survivors": [
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "",
+          "timestamp": 5,
+          "content_hash_hex": "e2e784ea2a9b29fc6c9cd781183ff3aee04175db205580175b455fb625f70779"
+        }
+      ],
+      "query_prefix_hex": null,
+      "query_keys_hex": []
+    },
+    {
+      "id": "tomb-then-older-tomb",
+      "steps": [
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "6b",
+          "content_hex": "",
+          "timestamp": 5,
+          "outcome": "inserted:0"
+        },
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "6b",
+          "content_hex": "",
+          "timestamp": 1,
+          "outcome": "inserted:0"
+        }
+      ],
+      "survivors": [
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "6b",
+          "timestamp": 1,
+          "content_hash_hex": "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+        }
+      ],
+      "query_prefix_hex": null,
+      "query_keys_hex": []
+    },
+    {
+      "id": "live-then-older-tomb-rejected",
+      "steps": [
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "6b",
+          "content_hex": "6b656570",
+          "timestamp": 5,
+          "outcome": "inserted:0"
+        },
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "6b",
+          "content_hex": "",
+          "timestamp": 1,
+          "outcome": "not_inserted"
+        }
+      ],
+      "survivors": [
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "6b",
+          "timestamp": 5,
+          "content_hash_hex": "0c234bcb2d1b8071eb913c9d932c84aadd6f52010ad52a4ecfc98e9614445848"
+        }
+      ],
+      "query_prefix_hex": null,
+      "query_keys_hex": []
+    },
+    {
+      "id": "tomb-parent-does-not-block-child",
+      "steps": [
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "61",
+          "content_hex": "",
+          "timestamp": 5,
+          "outcome": "inserted:0"
+        },
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "6162",
+          "content_hex": "63",
+          "timestamp": 1,
+          "outcome": "inserted:0"
+        }
+      ],
+      "survivors": [
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "61",
+          "timestamp": 5,
+          "content_hash_hex": "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+        },
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "6162",
+          "timestamp": 1,
+          "content_hash_hex": "ea7aa1fc9efdbe106dbb70369a75e9671fa29d52bd55536711bf197477b8f021"
+        }
+      ],
+      "query_prefix_hex": null,
+      "query_keys_hex": []
+    },
+    {
+      "id": "empty-key-tomb-then-older-live",
+      "steps": [
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "",
+          "content_hex": "",
+          "timestamp": 5,
+          "outcome": "inserted:0"
+        },
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "",
+          "content_hex": "78",
+          "timestamp": 1,
+          "outcome": "inserted:0"
+        }
+      ],
+      "survivors": [
+        {
+          "ns_seed": 17,
+          "author_seed": 34,
+          "key_hex": "",
+          "timestamp": 1,
+          "content_hash_hex": "3ae7d805f6789a6402acb70ad4096a85a56bf6804eaf25c0493ac697548d30b5"
+        }
+      ],
+      "query_prefix_hex": null,
+      "query_keys_hex": []
+    }
+  ]
+}

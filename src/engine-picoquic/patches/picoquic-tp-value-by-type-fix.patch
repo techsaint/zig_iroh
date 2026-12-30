@@ -1,0 +1,21 @@
+diff --git a/picoquic/quicctx.c b/picoquic/quicctx.c
+--- a/picoquic/quicctx.c
++++ b/picoquic/quicctx.c
+@@ -870,7 +870,7 @@
+         tp->enable_time_stamp = (int)tp_value;
+         break;
+     case picoquic_tp_grease_quic_bit:
+-        tp->max_idle_timeout = (tp_value != 0);
++        tp->do_grease_quic_bit = (tp_value != 0);
+         break;
+     case picoquic_tp_enable_bdp_frame:
+         tp->enable_bdp_frame = (tp_value != 0);
+@@ -879,7 +879,7 @@
+         tp->initial_max_path_id = tp_value;
+         break;
+     case picoquic_tp_address_discovery:
+-        tp->max_idle_timeout = (int)tp_value;
++        tp->address_discovery_mode = (int)tp_value;
+         break;
+     case picoquic_tp_reset_stream_at:
+         tp->is_reset_stream_at_enabled = (tp_value != 0);

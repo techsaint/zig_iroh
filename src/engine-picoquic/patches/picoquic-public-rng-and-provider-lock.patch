@@ -1,0 +1,444 @@
+diff --git a/picoquic/tls_api.c b/picoquic/tls_api.c
+--- a/picoquic/tls_api.c
++++ b/picoquic/tls_api.c
+@@ -78,6 +78,57 @@
+ #define UNREFERENCED_PARAMETER(x) (void)(x)
+ #endif
+ 
++/* One global lock guards the crypto-provider tables and the public random
++ * generator state. Two endpoints in one process run on two loop threads and
++ * both reach these globals: without the lock the first provider setup could
++ * race (two providers loaded, one leaked; torn table entries) and the public
++ * random generator could step out of bounds (public_random_seed[16]) or hand
++ * out torn values. The lock is recursive so the provider load, which calls the
++ * registration functions below, can run inside the same critical section. */
++#ifdef _WINDOWS
++#include <windows.h>
++static CRITICAL_SECTION picoquic_tls_global_cs;
++static INIT_ONCE picoquic_tls_global_cs_once = INIT_ONCE_STATIC_INIT;
++static BOOL CALLBACK picoquic_tls_global_cs_init(PINIT_ONCE once, PVOID param, PVOID* ctx)
++{
++    UNREFERENCED_PARAMETER(once);
++    UNREFERENCED_PARAMETER(param);
++    UNREFERENCED_PARAMETER(ctx);
++    InitializeCriticalSection(&picoquic_tls_global_cs);
++    return TRUE;
++}
++static void picoquic_tls_global_lock(void)
++{
++    (void)InitOnceExecuteOnce(&picoquic_tls_global_cs_once, picoquic_tls_global_cs_init, NULL, NULL);
++    EnterCriticalSection(&picoquic_tls_global_cs);
++}
++static void picoquic_tls_global_unlock(void)
++{
++    LeaveCriticalSection(&picoquic_tls_global_cs);
++}
++#else
++#include <pthread.h>
++static pthread_mutex_t picoquic_tls_global_mutex;
++static pthread_once_t picoquic_tls_global_mutex_once = PTHREAD_ONCE_INIT;
++static void picoquic_tls_global_mutex_init(void)
++{
++    pthread_mutexattr_t attr;
++    (void)pthread_mutexattr_init(&attr);
++    (void)pthread_mutexattr_settype(&attr, PTHREAD_MUTEX_RECURSIVE);
++    (void)pthread_mutex_init(&picoquic_tls_global_mutex, &attr);
++    (void)pthread_mutexattr_destroy(&attr);
++}
++static void picoquic_tls_global_lock(void)
++{
++    (void)pthread_once(&picoquic_tls_global_mutex_once, picoquic_tls_global_mutex_init);
++    (void)pthread_mutex_lock(&picoquic_tls_global_mutex);
++}
++static void picoquic_tls_global_unlock(void)
++{
++    (void)pthread_mutex_unlock(&picoquic_tls_global_mutex);
++}
++#endif
++
+ #define PICOQUIC_TRANSPORT_PARAMETERS_TLS_EXTENSION_DRAFT 0xFFA5
+ #define PICOQUIC_TRANSPORT_PARAMETERS_TLS_EXTENSION_V1 0x39
+ #define PICOQUIC_TRANSPORT_PARAMETERS_MAX_SIZE 2048
+@@ -154,6 +205,8 @@
+  */
+ static uint64_t tls_api_init_flags = 0;
+ static int tls_api_is_init = 0;
++/* Live quic contexts (endpoints). Provider unload/reset refuse while > 0. */
++static int tls_api_live_quics = 0;
+ 
+ /* Initialization of providers. The latest registration wins.
+ * This implies an initialization order from least desirable
+@@ -241,40 +294,66 @@
+ #endif
+ }
+ 
+-void picoquic_tls_api_init(void)
++/* Idempotent provider setup under the global lock: concurrent endpoint
++ * creation must not run the registration tables twice, and init must work
++ * again after picoquic_tls_api_reset or picoquic_tls_api_unload (both set
++ * tls_api_is_init back to 0). Not a hot path: it runs once per quic context
++ * creation (picoquic_create_ptls_context) and in the two test-only helpers
++ * picoquic_pn_enc_create_for_test and picoquic_setup_test_aead_context. */
++static void picoquic_tls_api_init_body(void)
+ {
++    picoquic_tls_global_lock();
+     if (!tls_api_is_init) {
+         picoquic_tls_api_zero();
+         picoquic_tls_api_init_providers(0);
+         tls_api_is_init = 1;
+     }
++    picoquic_tls_global_unlock();
++}
++
++void picoquic_tls_api_init(void)
++{
++    picoquic_tls_api_init_body();
+ }
+ 
+ void picoquic_tls_api_unload(void)
+ {
+-    if (tls_api_is_init) {
++    picoquic_tls_global_lock();
++    /* Refuse while any quic context (endpoint) exists, including one whose
++     * teardown is still running: unloading providers under it would leave it
++     * without crypto. The call then changes nothing and cannot say so (no
++     * return value). A later picoquic_tls_api_init reloads the providers. */
++    if (tls_api_live_quics == 0 && tls_api_is_init) {
+         picoquic_tls_api_init_providers(1);
+         picoquic_tls_api_zero();
+         tls_api_is_init = 0;
+     }
++    picoquic_tls_global_unlock();
+ }
+ 
+ void picoquic_tls_api_reset(uint64_t init_flags)
+ {
+-    if (tls_api_is_init) {
+-        tls_api_is_init = 0;
+-        picoquic_tls_api_init_providers(2);
+-        picoquic_tls_api_zero();
++    picoquic_tls_global_lock();
++    /* Refuse while any quic context (endpoint) exists: a reset would zero the
++     * provider tables under a live endpoint. The flags are ignored then too. */
++    if (tls_api_live_quics == 0) {
++        if (tls_api_is_init) {
++            tls_api_is_init = 0;
++            picoquic_tls_api_init_providers(2);
++            picoquic_tls_api_zero();
++        }
++        tls_api_init_flags = init_flags;
++        picoquic_tls_api_init_providers(0);
++        tls_api_is_init = 1;
+     }
+-    tls_api_init_flags = init_flags;
+-    picoquic_tls_api_init_providers(0);
+-    tls_api_is_init = 1;
++    picoquic_tls_global_unlock();
+ }
+ /* Registration of ciphersuites.
+  * This API is called by crypto providers to register available cipher suites.
+  */
+ void picoquic_register_ciphersuite(ptls_cipher_suite_t* suite, int is_low_memory)
+ {
++    picoquic_tls_global_lock();
+     for (int i = 0; i < PICOQUIC_CIPHER_SUITES_NB_MAX; i++) {
+         if (picoquic_cipher_suites[i].high_memory_suite == NULL ||
+             picoquic_cipher_suites[i].high_memory_suite->id == suite->id) {
+@@ -286,11 +365,13 @@
+             break;
+         }
+     }
++    picoquic_tls_global_unlock();
+ }
+ 
+ /* Registration of key exchange algorithms */
+ void picoquic_register_key_exchange_algorithm(ptls_key_exchange_algorithm_t* key_exchange)
+ {
++    picoquic_tls_global_lock();
+     for (int i = 0; i < PICOQUIC_KEY_EXCHANGES_NB_MAX; i++) {
+         if (picoquic_key_exchanges[i] == NULL ||
+             picoquic_key_exchanges[i]->id == key_exchange->id) {
+@@ -304,11 +385,13 @@
+         /* Replace the lower priority provider if present! */
+         picoquic_key_exchange_secp256r1[0] = key_exchange;
+     }
++    picoquic_tls_global_unlock();
+ }
+ 
+ /* registration of HPKE cipher suites */
+ void picoquic_register_hpke_cipher_suite(ptls_hpke_cipher_suite_t* hpke_cipher_suite)
+ {
++    picoquic_tls_global_lock();
+     for (int i = 0; i < PICOQUIC_HPKE_CIPHER_SUITE_NB_MAX; i++) {
+         if (picoquic_hpke_cipher_suites[i] == NULL ||
+             (picoquic_hpke_cipher_suites[i]->id.aead == hpke_cipher_suite->id.aead &&
+@@ -318,11 +401,13 @@
+             break;
+         }
+     }
++    picoquic_tls_global_unlock();
+ }
+ 
+ /* Registration of HPKE KEM */
+ void picoquic_register_hpke_kem(ptls_hpke_kem_t* hpke_kem)
+ {
++    picoquic_tls_global_lock();
+     for (int i = 0; i < PICOQUIC_HPKE_CIPHER_SUITE_NB_MAX; i++) {
+         if (picoquic_hpke_kems[i] == NULL ||
+             picoquic_hpke_kems[i]->id == hpke_kem->id) {
+@@ -331,6 +416,7 @@
+             break;
+         }
+     }
++    picoquic_tls_global_unlock();
+ }
+ 
+ void picoquic_register_tls_key_provider_fn(
+@@ -339,6 +425,7 @@
+     picoquic_get_certs_from_file_t get_certs_from_file_fn,
+     picoquic_get_public_key_from_private_t get_public_key_from_private_fn)
+ {
++    picoquic_tls_global_lock();
+     DBG_PRINTF("%s", "Loading set key functions.");
+     if (set_key_from_key_file_fn != NULL) {
+         picoquic_set_private_key_from_file_fn = set_key_from_key_file_fn;
+@@ -349,34 +436,43 @@
+     if (get_public_key_from_private_fn != NULL) {
+         picoquic_get_public_key_from_private_fn = get_public_key_from_private_fn;
+     }
++    picoquic_tls_global_unlock();
+ }
+ 
+ void picoquic_register_verify_certificate_fn(picoquic_get_certificate_verifier_t certificate_verifier_fn,
+     picoquic_dispose_certificate_verifier_t dispose_certificate_verifier_fn,
+     picoquic_set_tls_root_certificates_t set_tls_root_certificates_fn)
+ {
++    picoquic_tls_global_lock();
+     picoquic_get_certificate_verifier_fn = certificate_verifier_fn;
+     picoquic_dispose_certificate_verifier_fn = dispose_certificate_verifier_fn;
+     picoquic_set_tls_root_certificates_fn = set_tls_root_certificates_fn;
++    picoquic_tls_global_unlock();
+ }
+ 
+ void picoquic_register_explain_crypto_error_fn(picoquic_explain_crypto_error_t explain_crypto_error_fn,
+     picoquic_clear_crypto_errors_t clear_crypto_errors_fn)
+ {
++    picoquic_tls_global_lock();
+     picoquic_explain_crypto_error_fn = explain_crypto_error_fn;
+     picoquic_clear_crypto_errors_fn = clear_crypto_errors_fn;
++    picoquic_tls_global_unlock();
+ }
+ 
+ void picoquic_register_crypto_random_provider_fn(picoquic_crypto_random_provider_t crypto_random_provider_fn)
+ {
++    picoquic_tls_global_lock();
+     picoquic_crypto_random_provider_fn = crypto_random_provider_fn;
++    picoquic_tls_global_unlock();
+ }
+ 
+ void picoquic_register_keyex_from_key_file_fn(picoquic_keyex_from_key_file_t keyex_from_key_file_fn,
+     picoquic_keyex_dispose_t keyex_dispose_fn)
+ {
++    picoquic_tls_global_lock();
+     picoquic_keyex_from_key_file_fn = keyex_from_key_file_fn;
+     picoquic_keyex_dispose_fn = keyex_dispose_fn;
++    picoquic_tls_global_unlock();
+ }
+ 
+ #ifdef PTLS_HAVE_AEGIS
+@@ -987,7 +1083,9 @@
+     return s1;
+ }
+ 
+-uint64_t picoquic_public_random_64(void)
++/* Each public operation is one locked step: the index, the seed words and the
++ * obfuscator form one atomic operation (two endpoints share this state). */
++static uint64_t picoquic_public_random_64_unlocked(void)
+ {
+     uint64_t s1 = picoquic_public_random_step();
+     s1 *= public_random_multiplier;
+@@ -995,7 +1093,16 @@
+     return s1;
+ }
+ 
+-void picoquic_public_random_seed_64(uint64_t seed, int reset)
++uint64_t picoquic_public_random_64(void)
++{
++    uint64_t s1;
++    picoquic_tls_global_lock();
++    s1 = picoquic_public_random_64_unlocked();
++    picoquic_tls_global_unlock();
++    return s1;
++}
++
++static void picoquic_public_random_seed_64_unlocked(uint64_t seed, int reset)
+ {
+     if (reset) {
+         public_random_index = 0;
+@@ -1012,28 +1119,38 @@
+     }
+ }
+ 
++void picoquic_public_random_seed_64(uint64_t seed, int reset)
++{
++    picoquic_tls_global_lock();
++    picoquic_public_random_seed_64_unlocked(seed, reset);
++    picoquic_tls_global_unlock();
++}
+ 
+ void picoquic_public_random_seed(picoquic_quic_t* quic)
+ {
+     uint64_t seed[3];
+     picoquic_crypto_random(quic, &seed, sizeof(seed));
+ 
+-    picoquic_public_random_seed_64(seed[0], 0);
++    picoquic_tls_global_lock();
++    picoquic_public_random_seed_64_unlocked(seed[0], 0);
+     public_random_obfuscator = seed[1];
++    picoquic_tls_global_unlock();
+ }
+ 
+ void picoquic_public_random(void* buf, size_t len)
+ {
+     uint8_t* x = buf;
+ 
++    picoquic_tls_global_lock();
+     while (len > 0) {
+-        uint64_t y = picoquic_public_random_64();
++        uint64_t y = picoquic_public_random_64_unlocked();
+         for (int i = 0; i < 8 && len > 0; i++) {
+             *x++ = (uint8_t)(y & 255);
+             y >>= 8;
+             len--;
+         }
+     }
++    picoquic_tls_global_unlock();
+ }
+ 
+ uint64_t picoquic_public_uniform_random(uint64_t rnd_max)
+@@ -1041,9 +1158,11 @@
+     uint64_t rnd;
+     uint64_t rnd_min = UINT64_MAX % rnd_max;
+ 
++    picoquic_tls_global_lock();
+     do {
+-        rnd = picoquic_public_random_64();
++        rnd = picoquic_public_random_64_unlocked();
+     } while (rnd < rnd_min);
++    picoquic_tls_global_unlock();
+ 
+     return rnd % rnd_max;
+ }
+@@ -2247,7 +2366,19 @@
+ {
+     ptls_context_t* ctx = NULL;
+     picoquic_free_verify_certificate_ctx free_verify_certificate_callback_fn = NULL;
+-    int ret = picoquic_create_ptls_context(quic, NULL, cert_file_name, key_file_name,
++    int ret;
++
++    /* Count the context as live before the first provider use: the setup below
++     * loads certificates and keys through the provider tables, so unload and
++     * reset must refuse for the whole setup too. The failure path at the end
++     * releases this count once; quic->tls_master_ctx stays NULL on failure, so
++     * picoquic_free's picoquic_master_tlscontext_free does not release it a
++     * second time. */
++    picoquic_tls_global_lock();
++    tls_api_live_quics++;
++    picoquic_tls_global_unlock();
++
++    ret = picoquic_create_ptls_context(quic, NULL, cert_file_name, key_file_name,
+         cert_root_file_name, ticket_key, ticket_key_length, 1, &ctx,
+         &free_verify_certificate_callback_fn);
+ 
+@@ -2266,6 +2397,14 @@
+         }
+     }
+ 
++    if (ret != 0) {
++        picoquic_tls_global_lock();
++        if (tls_api_live_quics > 0) {
++            tls_api_live_quics--;
++        }
++        picoquic_tls_global_unlock();
++    }
++
+     return ret;
+ }
+ 
+@@ -2320,6 +2459,12 @@
+     picoquic_tls_master_ref_t* ref = picoquic_tls_master_ref_from_ctx(ctx);
+ 
+     quic->tls_master_ctx = NULL;
++    /* The context stays live until the provider-backed teardown below is done:
++     * picoquic_ptls_context_free calls the provider disposers
++     * (picoquic_dispose_sign_certificate_fn and the verify-certificate free
++     * callback). The global lock is not held across the teardown, so a
++     * disposer callback that takes a lock of its own cannot deadlock; the live
++     * count keeps unload/reset out for the whole teardown. */
+     if (ref != NULL) {
+         picoquic_tls_master_ref_release(ref);
+     }
+@@ -2327,6 +2472,13 @@
+         picoquic_ptls_context_free(quic, ctx, &quic->free_verify_certificate_callback_fn);
+         free(ctx);
+     }
++    if (ctx != NULL) {
++        picoquic_tls_global_lock();
++        if (tls_api_live_quics > 0) {
++            tls_api_live_quics--;
++        }
++        picoquic_tls_global_unlock();
++    }
+ }
+ 
+ /* Return the virtual time seen by tls */
+diff --git a/picoquic/picoquic_ptls_openssl.c b/picoquic/picoquic_ptls_openssl.c
+--- a/picoquic/picoquic_ptls_openssl.c
++++ b/picoquic/picoquic_ptls_openssl.c
+@@ -71,8 +71,25 @@
+ static OSSL_PROVIDER* openssl_default_provider = NULL;
+ #endif
+ 
++/* One lock for the OpenSSL provider setup/teardown: concurrent endpoint
++ * creation used to race the first init (two providers loaded, one leaked) and
++ * an unload under a live endpoint was unsafe. Init is a one-time operation;
++ * unload happens only at process shutdown under the tls_api global lock. */
++#ifdef _WINDOWS
++#include <windows.h>
++static SRWLOCK openssl_init_lock = SRWLOCK_INIT;
++static void picoquic_openssl_init_lock(void) { AcquireSRWLockExclusive(&openssl_init_lock); }
++static void picoquic_openssl_init_unlock(void) { ReleaseSRWLockExclusive(&openssl_init_lock); }
++#else
++#include <pthread.h>
++static pthread_mutex_t openssl_init_mutex = PTHREAD_MUTEX_INITIALIZER;
++static void picoquic_openssl_init_lock(void) { (void)pthread_mutex_lock(&openssl_init_mutex); }
++static void picoquic_openssl_init_unlock(void) { (void)pthread_mutex_unlock(&openssl_init_mutex); }
++#endif
++
+ static void picoquic_init_openssl(void)
+ {
++    picoquic_openssl_init_lock();
+     if (openssl_is_init == 0) {
+         openssl_is_init = 1;
+         OpenSSL_add_all_algorithms();
+@@ -88,10 +105,12 @@
+ #endif
+ #endif
+     }
++    picoquic_openssl_init_unlock();
+ }
+ 
+ static void picoquic_clear_openssl(void)
+ {
++    picoquic_openssl_init_lock();
+     if (openssl_is_init) {
+ #if !defined(LIBRESSL_VERSION_NUMBER) && OPENSSL_VERSION_NUMBER >= 0x30000000L
+         if (openssl_default_provider != NULL) {
+@@ -108,6 +127,7 @@
+         EVP_cleanup();
+         openssl_is_init = 0;
+     }
++    picoquic_openssl_init_unlock();
+ }
+ 
+ /* Provide a certificate signature function, based on the implementation in openssl.

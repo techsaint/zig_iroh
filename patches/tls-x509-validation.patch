@@ -1,0 +1,160 @@
+--- a/src/handshake_client.zig
++++ b/src/handshake_client.zig
+@@ -259,6 +259,7 @@
+             .root_ca = opt.root_ca,
+             .skip_verify = opt.insecure_skip_verify,
+             .now_sec = opt.now.toSeconds(),
++            .purpose = .server_auth,
+         };
+     }
+ 
+--- a/src/handshake_common.zig
++++ b/src/handshake_common.zig
+@@ -4,6 +4,7 @@
+ const crypto = std.crypto;
+ const Certificate = crypto.Certificate;
+ const Io = std.Io;
++const x509 = @import("x509_validation");
+ 
+ const Transcript = @import("transcript.zig").Transcript;
+ const PrivateKey = @import("PrivateKey.zig");
+@@ -306,58 +307,70 @@
+     host: []const u8,
+     skip_verify: bool = false,
+     now_sec: i64,
++    /// Validation role. Client handshakes validate the SERVER (`server_auth`,
++    /// hostname check when `host` is non-empty); the server-side client-cert
++    /// parser validates the CLIENT (`client_auth`, no hostname check).
++    purpose: x509.Role = .server_auth,
++
++    const max_presented_chain = x509.max_chain_depth;
+ 
+     pub fn parseCertificate(h: *CertificateParser, d: *record.Decoder, tls_version: proto.Version) !void {
+         if (tls_version == .tls_1_3) {
+             const request_context = try d.decode(u8);
+             if (request_context != 0) return error.TlsIllegalParameter;
+         }
+-
+-        var trust_chain_established = false;
+-        var last_cert: ?Certificate.Parsed = null;
+-        const certs_len = try d.decode(u24);
+-        const start_idx = d.idx;
+-        while (d.idx - start_idx < certs_len) {
+-            const crt_len = try d.decode(u24);
++        const certs_len: usize = try d.decode(u24);
++        if (certs_len > d.rest().len) return error.TlsDecodeError;
++        const list_start = d.idx;
++        const list_end = list_start + certs_len;
++
++        var chain_buf: [max_presented_chain][]const u8 = undefined;
++        var chain_len: usize = 0;
++        while (d.idx < list_end) {
++            if (chain_len >= chain_buf.len) return error.TlsCertificateChainTooLong;
++            if (list_end - d.idx < 3) return error.TlsDecodeError;
++            const crt_len: usize = try d.decode(u24);
++            if (crt_len == 0 or crt_len > list_end - d.idx) return error.TlsDecodeError;
+             const crt = try d.slice(crt_len);
+             if (tls_version == .tls_1_3) {
+-                // certificate extensions present in tls 1.3
+-                try d.skip(try d.decode(u16));
++                if (list_end - d.idx < 2) return error.TlsDecodeError;
++                const ext_len: usize = try d.decode(u16);
++                if (ext_len > list_end - d.idx) return error.TlsDecodeError;
++                try d.skip(ext_len);
+             }
+-            if (trust_chain_established)
+-                continue;
+-
+-            const subject = try (Certificate{ .buffer = crt, .index = 0 }).parse();
+-            if (last_cert) |pc| {
+-                if (pc.verify(subject, h.now_sec)) {
+-                    last_cert = subject;
+-                } else |err| switch (err) {
+-                    error.CertificateIssuerMismatch => {
+-                        // skip certificate which is not part of the chain
+-                        continue;
+-                    },
+-                    else => return err,
+-                }
+-            } else { // first certificate
+-                if (!h.skip_verify and h.host.len > 0) {
+-                    try subject.verifyHostName(h.host);
+-                }
+-                h.pub_key = try dupe(&h.pub_key_buf, subject.pubKey());
+-                h.pub_key_algo = subject.pub_key_algo;
+-                last_cert = subject;
+-            }
+-            if (!h.skip_verify) {
+-                if (h.root_ca.verify(last_cert.?, h.now_sec)) |_| {
+-                    trust_chain_established = true;
+-                } else |err| switch (err) {
+-                    error.CertificateIssuerNotFound => {},
+-                    else => return err,
+-                }
+-            }
+-        }
+-        if (!h.skip_verify and !trust_chain_established) {
+-            return error.CertificateIssuerNotFound;
+-        }
++            chain_buf[chain_len] = crt;
++            chain_len += 1;
++        }
++        if (d.idx != list_end) return error.TlsDecodeError;
++        if (chain_len == 0) return error.TlsCertificateRequired;
++
++        if (!h.skip_verify) {
++            // One shared path-validation call replaces the old weak verifier
++            // (issuer-name + validity + signature + first-anchor-accept).
++            _ = x509.validate(chain_buf[0..chain_len], .{
++                .role = h.purpose,
++                .server_name = if (h.purpose == .server_auth and h.host.len > 0) h.host else null,
++                .now_sec = h.now_sec,
++                .anchors = .{ .bundle_der = h.root_ca.bytes.items },
++            }) catch |err| return mapX509Error(err);
++        }
++
++        // Leaf public-key extraction (validated DER when skip_verify is false).
++        const subject = (Certificate{ .buffer = chain_buf[0], .index = 0 }).parse() catch return error.TlsBadCertificate;
++        h.pub_key = try dupe(&h.pub_key_buf, subject.pubKey());
++        h.pub_key_algo = subject.pub_key_algo;
++    }
++
++    fn mapX509Error(err: x509.ValidationError) anyerror {
++        return switch (err) {
++            error.Expired, error.NotYetValid, error.InvalidValidity => error.TlsCertificateExpired,
++            error.UnknownIssuer, error.AmbiguousPath, error.MalformedAnchor, error.IssuerMismatch, error.DuplicateCertificate => error.TlsCertificateUnknownIssuer,
++            error.HostnameMismatch, error.EmptyServerName => error.TlsCertificateHostMismatch,
++            error.SignatureInvalid, error.SignatureAlgorithmUnsupported => error.TlsBadCertificateSignature,
++            error.UnsupportedCriticalExtension => error.TlsUnhandledCriticalExtension,
++            error.MalformedDer, error.TrailingData, error.NonMinimalLength, error.Truncated, error.Overflow, error.DuplicateExtension, error.MalformedExtension => error.TlsBadCertificate,
++            error.EmptyChain, error.ChainTooLong, error.NotACa, error.MissingKeyCertSign, error.PathLenExceeded, error.NameConstraintsViolation, error.LeafIsCa, error.LeafMissingDigitalSignature, error.LeafMissingEku, error.IssuerMissingEku => error.TlsCertificatePolicyRejected,
++        };
+     }
+ 
+     pub fn parseCertificateVerify(h: *CertificateParser, d: *record.Decoder) !void {
+--- a/src/handshake_server.zig
++++ b/src/handshake_server.zig
+@@ -242,6 +242,7 @@
+                 .root_ca = client_auth.root_ca,
+                 .host = "",
+                 .now_sec = opt.now.toSeconds(),
++                .purpose = .client_auth,
+             };
+             handshake_state = .certificate;
+         }
+--- a/src/root.zig
++++ b/src/root.zig
+@@ -16,6 +16,13 @@
+ pub const output_buffer_len = @import("cipher.zig").max_encrypted_record_len; // 16469 bytes
+ 
+ pub const Connection = @import("connection.zig").Connection;
++
++/// Marker asserted at comptime by the in-repo `src/shared/relay/tls_wrapper.zig`:
++/// proves the materialized, X.509-patched `tls` module is the one wired in.
++pub const iroh_x509_validation_wired = true;
++/// Re-export of the shared path validator compiled into this package build
++/// (also forces the module import to exist whenever this root is compiled).
++pub const iroh_x509_validation = @import("x509_validation");
+ 
+ const handshake = struct {
+     const Client = @import("handshake_client.zig").Handshake;
