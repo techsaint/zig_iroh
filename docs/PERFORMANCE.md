@@ -2,6 +2,8 @@
 
 These historical `ReleaseFast` runs measured application goodput over loopback on a single x86 host. They predate the release candidate and say nothing about its speed over the internet.
 
+The `noq` rows used UDP packets of up to 8,192 bytes, which only the loopback device carries. Rust iroh stops at 1,452 bytes. With packets of the same size `noq` is slower than Rust iroh, not faster. The numbers are under [what is and is not measured](#what-is-and-is-not-measured).
+
 Each ratio divides the goodput measured for that endpoint pair by the Rust iroh pair's goodput in the same run. Rust used separate processes even when the product ran both endpoints in one process. Read the mixed runs by direction. They don't tell you which peer set the pace.
 
 The echo column gives the method recorded at the time. These runs predate the switch to concurrent streaming echo in the cross-host benchmark. The table reports throughput only, not memory use or wire speed.
@@ -22,6 +24,8 @@ The echo column gives the method recorded at the time. These runs predate the sw
 | `noq-zigtls` | 2026-08-07 | same product, in process | `whole-payload-stream-echo` | 2232.81 | 1114.05 | 2.004x | historical, full evidence not committed at cited paths |
 
 ## What is and is not measured
+
+The August results of `noq-picotls` and `noq-zigtls` used UDP packets of up to 8,192 bytes, and 0.6.0-alpha still sends them on loopback. Only the loopback device carries packets of that size. On a real network they hold about 1,450 bytes, and Rust iroh stops at 1,452 by default. Measured again on December 31, 2026, on the same machine with packets of the same size, a development build of `noq-zigtls` took 485 ms to send 64 MiB there and back, and Rust iroh took 345 ms. That is 0.71x.
 
 `noq-zigtls` has no candidate performance measurement. In single-host x86 loopback tests in August 2026, two separate processes running the same product measured 1.935x the paired Rust iroh goodput on August 13 at `c77a1e1f5ae3`. The mixed pair measured 1.405x when Zig initiated on August 10 at `94e3e04de253` and 0.873x when Zig responded on August 30 at `d484e716f538`. On September 6, concurrent streaming echo on a real WAN path measured 2.076 Mbps for `noq-zigtls` against 9.394 Mbps for Rust iroh. That experiment used bench revision `7e1e79bc` on base `0b43f65c`. The run ticket and the September 6, 2026 changelog document the gap. It is not in the measurement ledger and has not been remeasured on the candidate.
 
